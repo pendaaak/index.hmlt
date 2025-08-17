@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SASAP - Penda Konate | Solou Akk Sa Poche</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#DC2626',
+                        secondary: '#FCA5A5',
+                        accent: '#F87171',
+                        soft: '#FEF2F2',
+                        wave: '#FF6B35',
+                        orange: '#FF8C00'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-soft to-white min-h-screen">
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed top-4 right-4 z-50 hidden">
+        <div class="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg">
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="admin-panel" class="fixed top-0 left-0 w-full h-full bg-black bg-opacity-50 z-50 hidden">
+        <div class="bg-white w-full max-w-4xl mx-auto mt-10 rounded-lg shadow-xl">
+            <div class="bg-gradient-to-r from-primary to-accent text-white p-4 rounded-t-lg">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xl font-bold">🔧 Panneau Admin SASAP - Penda</h2>
+                    <button onclick="toggleAdminPanel()" class="text-white hover:text-gray-200">✕</button>
+                </div>
+            </div>
+            <div class="p-6 max-h-96 overflow-y-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Commandes en attente -->
+                    <div>
+                        <h3 class="font-bold mb-4 text-primary">📦 Commandes en attente</h3>
+                        <div id="pending-orders" class="space-y-3">
+                            <!-- Les commandes seront ajoutées ici -->
+                        </div>
+                    </div>
+                    
+                    <!-- Statistiques -->
+                    <div>
+                        <h3 class="font-bold mb-4 text-primary">📊 Statistiques du jour</h3>
+                        <div class="space-y-3">
+                            <div class="bg-green-50 p-3 rounded-lg">
+                                <div class="text-lg font-bold text-green-600" id="daily-sales">0 FCFA</div>
+                                <div class="text-sm text-green-700">Ventes du jour</div>
+                            </div>
+                            <div class="bg-blue-50 p-3 rounded-lg">
+                                <div class="text-lg font-bold text-blue-600" id="daily-commission">0 FCFA</div>
+                                <div class="text-sm text-blue-700">Vos commissions</div>
+                            </div>
+                            <div class="bg-purple-50 p-3 rounded-lg">
+                                <div class="text-lg font-bold text-purple-600" id="total-orders">0</div>
+                                <div class="text-sm text-purple-700">Commandes totales</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Actions rapides -->
+                <div class="mt-6 pt-6 border-t">
+                    <h3 class="font-bold mb-4 text-primary">⚡ Actions rapides</h3>
+                    <div class="flex gap-3 flex-wrap">
+                        <button onclick="exportOrders()" class="bg-blue-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-600">📊 Exporter commandes</button>
+                        <button onclick="sendBulkSMS()" class="bg-green-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-600">📱 SMS groupé</button>
+                        <button onclick="clearTestData()" class="bg-red-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-600">🗑️ Vider données test</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panier Widget -->
+    <div id="cart-widget" class="fixed bottom-20 right-4 z-40">
+        <button onclick="toggleCart()" class="bg-green-500 text-white w-14 h-14 rounded-full shadow-lg hover:bg-green-600 transition-all relative">
+            🛒
+            <span id="cart-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center hidden">0</span>
+        </button>
+        <div id="cart-window" class="hidden absolute bottom-16 right-0 w-96 bg-white rounded-lg shadow-xl border max-h-96 overflow-hidden">
+            <div class="bg-green-500 text-white p-4 rounded-t-lg">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold">Mon Panier 🛒</h3>
+                    <span id="cart-count">0 article(s)</span>
+                </div>
+            </div>
+            <div class="overflow-y-auto max-h-64" id="cart-items">
+                <div class="p-4 text-center text-gray-500">
+                    Votre panier est vide<br>
+                    <span class="text-sm">Ajoutez des articles pour commencer !</span>
+                </div>
+            </div>
+            <div id="cart-footer" class="p-4 border-t bg-gray-50 hidden">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="font-bold">Total:</span>
+                    <span class="font-bold text-green-600" id="cart-total">0 FCFA</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="clearCart()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg text-sm hover:bg-gray-300">Vider</button>
+                    <button onclick="checkout()" class="flex-1 bg-green-500 text-white py-2 rounded-lg text-sm hover:bg-green-600">Commander</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-10 h-10 bg-gradient-to-r from-primary to-accent rounded-full flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">P</span>
+                    </div>
+                    <span class="text-2xl font-bold text-gray-700">SASAP</span>
+                    <span class="text-xs bg-primary text-white px-2 py-1 rounded-full">Public</span>
+                </div>
+                
+                <nav class="hidden md:flex space-x-8">
+                    <a href="#" onclick="showPage('home')" class="text-gray-700 hover:text-primary transition-colors page-link active">Accueil</a>
+                    <a href="#" onclick="showPage('shop')" class="text-gray-700 hover:text-primary transition-colors page-link">Acheter</a>
+                    <a href="#" onclick="showPage('sell')" class="text-gray-700 hover:text-primary transition-colors page-link">Vendre</a>
+                    <a href="#" onclick="showPage('donate')" class="text-gray-700 hover:text-primary transition-colors page-link">Donner</a>
+                    <a href="#" onclick="showPage('register')" class="text-gray-700 hover:text-primary transition-colors page-link">📝 S'inscrire</a>
+                    <a href="#" onclick="showPage('profile')" class="text-gray-700 hover:text-primary transition-colors page-link">🔒 Profil</a>
+                </nav>
+                
+                <div class="flex items-center space-x-4">
+                    <button onclick="toggleAdminPanel()" class="text-gray-600 hover:text-primary transition-colors text-sm">
+                        🔒 Admin
+                    </button>
+                    <div class="text-sm text-gray-600">
+                        📱 Penda & Emily
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Page d'Accueil -->
+    <div id="home-page" class="page-content">
+        <!-- Hero Section -->
+        <section class="py-20 px-4">
+            <div class="max-w-6xl mx-auto text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-gray-700 mb-6">
+                    <span class="text-primary">SOLOU AKK SA POCHE</span> !
+                </h1>
+                <p class="text-xl text-gray-600 mb-4 max-w-2xl mx-auto">
+                    Mode circulaire et solidaire au Sénégal avec <strong>Penda & Emily</strong>
+                </p>
+                <p class="text-lg text-gray-500 mb-10">
+                    📍 Sicap Liberté 4, Dakar • 📱 Wave: 76 748 48 64 • 🍊 Orange: 77 116 45 85
+                </p>
+                
+                <div class="flex flex-col sm:flex-row gap-4 justify-center mb-8">
+                    <button onclick="showPage('shop')" class="bg-primary text-white px-8 py-4 rounded-full text-lg font-medium hover:bg-red-700 transition-all transform hover:scale-105 shadow-lg">
+                        🛍️ Acheter
+                    </button>
+                    <button onclick="showPage('sell')" class="bg-white border-2 border-primary text-primary px-8 py-4 rounded-full text-lg font-medium hover:bg-primary hover:text-white transition-all transform hover:scale-105 shadow-lg">
+                        💰 Vendre
+                    </button>
+                    <button onclick="showPage('donate')" class="bg-white border-2 border-primary text-primary px-8 py-4 rounded-full text-lg font-medium hover:bg-primary hover:text-white transition-all transform hover:scale-105 shadow-lg">
+                        ❤️ Donner à DGY
+                    </button>
+                </div>
+                
+                <!-- Bouton inscription mis en avant -->
+                <div class="text-center mb-16">
+                    <p class="text-gray-600 mb-4">Nouveau sur SASAP ? Rejoignez notre communauté !</p>
+                    <button onclick="showPage('register')" class="bg-gradient-to-r from-green-500 to-blue-500 text-white px-10 py-4 rounded-full text-lg font-bold hover:from-green-600 hover:to-blue-600 transition-all transform hover:scale-105 shadow-xl">
+                        📝 S'INSCRIRE GRATUITEMENT
+                    </button>
+                    <p class="text-sm text-gray-500 mt-2">Acheteurs et vendeurs bienvenus !</p>
+                </div>
+
+                <!-- Avantages principaux -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+                    <div class="text-center">
+                        <div class="text-5xl mb-4">🛍️</div>
+                        <div class="text-xl font-bold text-primary mb-2">Prix de 500 FCFA</div>
+                        <div class="text-gray-600">Mode abordable pour tous</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-5xl mb-4">❤️</div>
+                        <div class="text-xl font-bold text-primary mb-2">Impact solidaire DGY</div>
+                        <div class="text-gray-600">Aidez les familles de Dieuppeul Derklé</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-5xl mb-4">💰</div>
+                        <div class="text-xl font-bold text-primary mb-2">Paiement Wave sécurisé</div>
+                        <div class="text-gray-600">76 748 48 64 - Penda Konate</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Collection Penda -->
+        <section class="py-16 px-4 bg-gradient-to-r from-primary to-accent">
+            <div class="max-w-6xl mx-auto text-center text-white">
+                <h2 class="text-3xl font-bold mb-4">👑 Collection Penda & Emily</h2>
+                <p class="text-xl mb-8 opacity-90">Découvrez notre sélection personnelle depuis Sicap Liberté 4</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-white rounded-2xl shadow-md overflow-hidden text-gray-700">
+                        <div class="h-48 bg-gradient-to-br from-secondary to-accent flex items-center justify-center relative">
+                            <span class="text-4xl">👗</span>
+                            <div class="absolute top-2 left-2 bg-primary text-white px-2 py-1 rounded-full text-xs font-bold">PENDA</div>
+                        </div>
+                        <div class="p-4">
+                            <h3 class="font-medium mb-2">Bientôt disponible</h3>
+                            <p class="text-gray-500 text-sm mb-2">Articles de qualité • Sélection Penda</p>
+                            <div class="text-center">
+                                <button onclick="showPage('sell')" class="bg-primary text-white px-4 py-2 rounded-full text-sm hover:bg-red-700">
+                                    Ajouter mes articles
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Articles populaires -->
+        <section class="py-16 px-4 bg-gray-50">
+            <div class="max-w-6xl mx-auto">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold mb-4">Articles populaires</h2>
+                    <p class="text-gray-600">Découvrez notre sélection du moment</p>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-white rounded-2xl shadow-md overflow-hidden text-center p-8">
+                        <div class="text-6xl mb-4">🛍️</div>
+                        <h3 class="font-bold text-lg mb-2 text-gray-700">Bientôt disponible</h3>
+                        <p class="text-gray-500 text-sm mb-4">Articles de qualité sélectionnés par Penda & Emily</p>
+                        <button onclick="showPage('sell')" class="bg-primary text-white px-4 py-2 rounded-full text-sm hover:bg-red-700">
+                            Ajouter vos articles
+                        </button>
+                    </div>
+                </div>
+
+                <div class="text-center mt-8">
+                    <button onclick="showPage('shop')" class="bg-primary text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-colors">
+                        Voir tous les articles
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Page Boutique -->
+    <div id="shop-page" class="page-content hidden">
+        <section class="py-12 px-4">
+            <div class="max-w-7xl mx-auto">
+                <h1 class="text-4xl font-bold text-center mb-8 text-gray-700">Boutique SASAP - Penda</h1>
+                
+                <!-- Filtres -->
+                <div class="bg-white p-6 rounded-2xl shadow-md mb-8">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <input type="text" id="search-input" placeholder="Rechercher..." class="px-4 py-2 border border-secondary/30 rounded-full focus:ring-2 focus:ring-primary">
+                        <select id="category-filter" class="px-4 py-2 border border-secondary/30 rounded-full focus:ring-2 focus:ring-primary">
+                            <option value="">Toutes catégories</option>
+                            <option value="vetements-femme">Vêtements femme</option>
+                            <option value="vetements-homme">Vêtements homme</option>
+                            <option value="chaussures">Chaussures</option>
+                            <option value="accessoires">Accessoires</option>
+                        </select>
+                        <select id="price-filter" class="px-4 py-2 border border-secondary/30 rounded-full focus:ring-2 focus:ring-primary">
+                            <option value="">Tous les prix</option>
+                            <option value="500-2000">500 - 2,000 FCFA</option>
+                            <option value="2000-5000">2,000 - 5,000 FCFA</option>
+                            <option value="5000+">Plus de 5,000 FCFA</option>
+                        </select>
+                        <button onclick="applyFilters()" class="bg-primary text-white px-6 py-2 rounded-full hover:bg-red-700 transition-colors">
+                            Filtrer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contact équipe -->
+                <div class="bg-gradient-to-r from-primary to-accent p-6 rounded-2xl text-white mb-8">
+                    <div class="text-center">
+                        <h3 class="font-bold text-lg mb-2">📱 Contactez notre équipe</h3>
+                        <p class="mb-4">📱 Penda: 76 748 48 64 • 🍊 Emily: 77 116 45 85</p>
+                        <p class="text-sm mb-4 opacity-90">Sicap Liberté 4, Dakar</p>
+                        <div class="flex gap-3 justify-center">
+                            <button onclick="callPenda()" class="bg-white text-primary px-4 py-2 rounded-full font-medium hover:bg-gray-100 text-sm">
+                                📱 Penda
+                            </button>
+                            <button onclick="callEmily()" class="bg-white text-primary px-4 py-2 rounded-full font-medium hover:bg-gray-100 text-sm">
+                                🍊 Emily
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Page Vendre -->
+    <div id="sell-page" class="page-content hidden">
+        <section class="py-12 px-4">
+            <div class="max-w-4xl mx-auto">
+                <h1 class="text-4xl font-bold text-center mb-8 text-gray-700">Vendre sur SASAP</h1>
+                
+                <div class="bg-white p-8 rounded-2xl shadow-md">
+                    <form id="sell-form" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Titre de l'article *</label>
+                                <input type="text" id="article-title" placeholder="Ex: Robe d'été colorée" class="w-full px-4 py-3 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Prix (FCFA) *</label>
+                                <input type="number" id="article-price" placeholder="1500" min="500" class="w-full px-4 py-3 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary" required>
+                                <p class="text-xs text-gray-500 mt-1">Vous recevrez <span id="seller-amount">0</span> FCFA (après commission 10%)</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Catégorie *</label>
+                                <select id="article-category" class="w-full px-4 py-3 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary" required>
+                                    <option value="">Choisir une catégorie</option>
+                                    <option value="vetements-femme">Vêtements femme</option>
+                                    <option value="vetements-homme">Vêtements homme</option>
+                                    <option value="chaussures">Chaussures</option>
+                                    <option value="accessoires">Accessoires</option>
+                                    <option value="cosmetiques">Cosmétiques & Parfums</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">État *</label>
+                                <select id="article-condition" class="w-full px-4 py-3 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary" required>
+                                    <option value="">Choisir l'état</option>
+                                    <option value="neuf">Neuf avec étiquettes</option>
+                                    <option value="excellent">Excellent état</option>
+                                    <option value="tres-bon">Très bon état</option>
+                                    <option value="bon">Bon état</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Taille</label>
+                                <input type="text" id="article-size" placeholder="Ex: M, 42, Unique" class="w-full px-4 py-3 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Description *</label>
+                            <textarea id="article-description" rows="4" placeholder="Décrivez votre article en détail..." class="w-full px-4 py-3 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary" required></textarea>
+                        </div>
+
+                        <!-- Information paiement Wave -->
+                        <div class="bg-gradient-to-r from-wave to-orange-400 p-6 rounded-lg text-white">
+                            <h3 class="font-bold text-lg mb-4">💰 Paiement sécurisé Wave - Penda</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <p class="mb-2"><strong>✅ Vos avantages :</strong></p>
+                                    <ul class="space-y-1 text-xs">
+                                        <li>• Paiement instantané après vente</li>
+                                        <li>• 90% du prix sur votre Wave</li>
+                                        <li>• Numéro: 76 748 48 64</li>
+                                        <li>• Support Penda 24h/24</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <p class="mb-2"><strong>📱 Comment ça marche :</strong></p>
+                                    <ul class="space-y-1 text-xs">
+                                        <li>1. Article vendu → SMS à Penda</li>
+                                        <li>2. Acheteur paie via Wave</li>
+                                        <li>3. Vous recevez 90% instantanément</li>
+                                        <li>4. Livraison organisée</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-red-700 transition-colors">
+                            Publier l'article
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Page Donner -->
+    <div id="donate-page" class="page-content hidden">
+        <section class="py-12 px-4">
+            <div class="max-w-6xl mx-auto">
+                <h1 class="text-4xl font-bold text-center mb-8 text-gray-700">Faire un don solidaire</h1>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Formulaire de don -->
+                    <div class="bg-white p-8 rounded-2xl shadow-md">
+                        <h2 class="text-2xl font-bold mb-6 text-primary">Donner à l'association DGY</h2>
+                        <form id="donate-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Type d'articles *</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" name="donation-type" value="bebe-enfant" class="mr-2"> Vêtements bébé/enfant (0-12 ans)
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" name="donation-type" value="femme" class="mr-2"> Vêtements femme
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" name="donation-type" value="homme" class="mr-2"> Vêtements homme
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" name="donation-type" value="chaussures" class="mr-2"> Chaussures (toutes tailles)
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Quantité estimée *</label>
+                                <select id="donation-quantity" class="w-full px-4 py-3 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary" required>
+                                    <option value="">Choisir la quantité</option>
+                                    <option value="1-5">1-5 articles</option>
+                                    <option value="6-15">6-15 articles</option>
+                                    <option value="16-30">16-30 articles</option>
+                                    <option value="30+">Plus de 30 articles</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Votre contact *</label>
+                                <input type="tel" id="donor-phone" placeholder="77 XXX XX XX" class="w-full px-4 py-3 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary" required>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Votre localisation *</label>
+                                <input type="text" id="donor-location" placeholder="Quartier, Dakar" class="w-full px-4 py-3 border border-secondary/30 rounded-lg focus:ring-2 focus:ring-primary" required>
+                            </div>
+
+                            <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-red-700 transition-colors">
+                                Enregistrer mon don solidaire
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Association DGY -->
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-md border-2 border-primary/20">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-20 h-20 bg-gradient-to-r from-primary to-accent rounded-full flex items-center justify-center">
+                                    <span class="text-white text-2xl font-bold">DGY</span>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-xl mb-2 text-primary">Association Deff Guir Yallah (DGY)</h3>
+                                    <p class="text-gray-600 mb-4 font-medium">Solidarité et entraide communautaire</p>
+                                    <div class="text-sm text-gray-600 space-y-2 mb-4">
+                                        <p class="flex items-center"><span class="mr-2">📍</span> Dieuppeul Derklé, Dakar</p>
+                                        <p class="flex items-center"><span class="mr-2">📞</span> 77 970 60 98</p>
+                                        <p class="flex items-center"><span class="mr-2">🤝</span> Entraide et solidarité locale</p>
+                                        <p class="flex items-center"><span class="mr-2">👥</span> Soutien aux familles dans le besoin</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Contact DGY -->
+                        <div class="bg-green-50 p-6 rounded-2xl border border-green-200">
+                            <h3 class="font-bold text-lg mb-4 text-green-800">📞 Contact direct DGY</h3>
+                            <div class="space-y-2 text-sm text-green-700">
+                                <p><strong>Téléphone :</strong> 77 970 60 98</p>
+                                <p><strong>Zone d'action :</strong> Dieuppeul Derklé</p>
+                                <p><strong>Horaires :</strong> Lundi-Samedi 8h-18h</p>
+                            </div>
+                            <button onclick="callDGY()" class="mt-4 bg-green-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-600">
+                                📞 Appeler DGY
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Page Inscription -->
+    <div id="register-page" class="page-content hidden">
+        <section class="py-12 px-4">
+            <div class="max-w-4xl mx-auto">
+                <h1 class="text-4xl font-bold text-center mb-8 text-gray-700">Rejoindre SASAP</h1>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Inscription Acheteur -->
+                    <div class="bg-white p-8 rounded-2xl shadow-md border-2 border-green-200">
+                        <div class="text-center mb-6">
+                            <div class="w-16 h-16 bg-gradient-to-r from-green-400 to-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-white text-2xl">🛍️</span>
+                            </div>
+                            <h2 class="text-2xl font-bold text-green-700 mb-2">Devenir Acheteur</h2>
+                            <p class="text-gray-600">Accédez à la mode circulaire à prix abordable</p>
+                        </div>
+                        
+                        <form id="buyer-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Prénom et Nom *</label>
+                                <input type="text" id="buyer-name" placeholder="Ex: Fatou Diop" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Téléphone *</label>
+                                <input type="tel" id="buyer-phone" placeholder="77 XXX XX XX" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Quartier/Zone *</label>
+                                <input type="text" id="buyer-location" placeholder="Ex: Plateau, Dakar" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Mode de paiement préféré</label>
+                                <select id="buyer-payment" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                                    <option value="wave">Wave</option>
+                                    <option value="orange">Orange Money</option>
+                                    <option value="both">Les deux</option>
+                                </select>
+                            </div>
+                            
+                            <div class="bg-green-50 p-4 rounded-lg">
+                                <h3 class="font-bold text-green-800 mb-2">✅ Vos avantages :</h3>
+                                <ul class="text-sm text-green-700 space-y-1">
+                                    <li>• Articles à partir de 500 FCFA</li>
+                                    <li>• Livraison rapide dans Dakar</li>
+                                    <li>• Paiement sécurisé Wave/Orange</li>
+                                    <li>• Support Penda & Emily 24h/24</li>
+                                </ul>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-green-500 text-white py-3 rounded-lg font-medium hover:bg-green-600 transition-colors">
+                                S'inscrire comme Acheteur
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Inscription Vendeur -->
+                    <div class="bg-white p-8 rounded-2xl shadow-md border-2 border-primary/20">
+                        <div class="text-center mb-6">
+                            <div class="w-16 h-16 bg-gradient-to-r from-primary to-accent rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-white text-2xl">💰</span>
+                            </div>
+                            <h2 class="text-2xl font-bold text-primary mb-2">Devenir Vendeur</h2>
+                            <p class="text-gray-600">Vendez vos articles et gagnez de l'argent</p>
+                        </div>
+                        
+                        <form id="seller-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Prénom et Nom *</label>
+                                <input type="text" id="seller-name" placeholder="Ex: Aminata Sall" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Téléphone *</label>
+                                <input type="tel" id="seller-phone" placeholder="77 XXX XX XX" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Numéro Wave (pour recevoir paiements) *</label>
+                                <input type="tel" id="seller-wave" placeholder="76 XXX XX XX" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Quartier/Zone *</label>
+                                <input type="text" id="seller-location" placeholder="Ex: Liberté 6, Dakar" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Type d'articles à vendre</label>
+                                <div class="space-y-2 text-sm">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" name="seller-categories" value="vetements-femme" class="mr-2"> Vêtements femme
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" name="seller-categories" value="vetements-homme" class="mr-2"> Vêtements homme
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" name="seller-categories" value="chaussures" class="mr-2"> Chaussures
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" name="seller-categories" value="accessoires" class="mr-2"> Accessoires
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gradient-to-r from-primary to-accent p-4 rounded-lg text-white">
+                                <h3 class="font-bold mb-2">💰 Vos gains :</h3>
+                                <ul class="text-sm space-y-1">
+                                    <li>• 90% du prix de vente pour vous</li>
+                                    <li>• Paiement instantané sur Wave</li>
+                                    <li>• 10% commission SASAP</li>
+                                    <li>• Support vente par Penda & Emily</li>
+                                </ul>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-red-700 transition-colors">
+                                S'inscrire comme Vendeur
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Contact pour questions -->
+                <div class="mt-12 bg-gradient-to-r from-blue-50 to-purple-50 p-8 rounded-2xl text-center">
+                    <h3 class="text-2xl font-bold mb-4 text-gray-700">Des questions sur l'inscription ?</h3>
+                    <p class="text-gray-600 mb-6">Notre équipe est là pour vous aider !</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-md mx-auto">
+                        <button onclick="callPenda()" class="bg-wave text-white px-6 py-3 rounded-lg font-medium hover:bg-orange-600 transition-colors">
+                            📱 Appeler Penda<br>
+                            <span class="text-sm opacity-90">76 748 48 64</span>
+                        </button>
+                        <button onclick="callEmily()" class="bg-orange text-white px-6 py-3 rounded-lg font-medium hover:bg-orange-600 transition-colors">
+                            🍊 Appeler Emily<br>
+                            <span class="text-sm opacity-90">77 116 45 85</span>
+                        </button>
+                    </div>
+                    
+                    <p class="text-sm text-gray-500 mt-4">📍 Sicap Liberté 4, Dakar • Lun-Sam 8h-20h</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Page Profil -->
+    <div id="profile-page" class="page-content hidden">
+        <section class="py-12 px-4">
+            <div class="max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Sidebar profil -->
+                    <div class="bg-white p-6 rounded-2xl shadow-md h-fit">
+                        <div class="text-center mb-6">
+                            <div class="w-20 h-20 bg-gradient-to-r from-primary to-accent rounded-full flex items-center justify-center mx-auto mb-4 relative">
+                                <span class="text-white text-2xl">P</span>
+                            </div>
+                            <h2 class="text-xl font-bold">Penda</h2>
+                            <p class="text-gray-600">Co-fondatrice SASAP</p>
+                            <p class="text-sm text-gray-500">📍 Sicap Liberté 4</p>
+                            <p class="text-sm text-gray-500">📱 Wave: 76 748 48 64</p>
+                            <p class="text-sm text-gray-500">🍊 Emily: 77 116 45 85</p>
+                        </div>
+
+                        <div class="space-y-2">
+                            <button onclick="showProfileSection('dashboard')" class="w-full text-left px-4 py-3 rounded-lg hover:bg-soft transition-colors profile-menu-btn active">
+                                📊 Tableau de bord
+                            </button>
+                            <button onclick="showProfileSection('mes-articles')" class="w-full text-left px-4 py-3 rounded-lg hover:bg-soft transition-colors profile-menu-btn">
+                                📦 Mes articles
+                            </button>
+                            <button onclick="showProfileSection('commandes')" class="w-full text-left px-4 py-3 rounded-lg hover:bg-soft transition-colors profile-menu-btn">
+                                🛍️ Commandes
+                            </button>
+                            <button onclick="showProfileSection('portefeuille')" class="w-full text-left px-4 py-3 rounded-lg hover:bg-soft transition-colors profile-menu-btn">
+                                💰 Portefeuille Wave
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Contenu principal -->
+                    <div class="lg:col-span-2">
+                        <!-- Tableau de bord -->
+                        <div id="dashboard" class="profile-section">
+                            <div class="bg-white p-6 rounded-2xl shadow-md">
+                                <h2 class="text-2xl font-bold mb-6">Tableau de bord - Penda</h2>
+                                
+                                <!-- Statistiques -->
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                    <div class="bg-gradient-to-r from-green-400 to-green-600 p-4 rounded-lg text-white">
+                                        <div class="text-2xl font-bold" id="total-earnings">0 FCFA</div>
+                                        <div class="text-sm opacity-90">Gains totaux</div>
+                                    </div>
+                                    <div class="bg-gradient-to-r from-blue-400 to-blue-600 p-4 rounded-lg text-white">
+                                        <div class="text-2xl font-bold" id="active-articles">0</div>
+                                        <div class="text-sm opacity-90">Articles actifs</div>
+                                    </div>
+                                    <div class="bg-gradient-to-r from-purple-400 to-purple-600 p-4 rounded-lg text-white">
+                                        <div class="text-2xl font-bold" id="total-sales">0</div>
+                                        <div class="text-sm opacity-90">Ventes totales</div>
+                                    </div>
+                                </div>
+
+                                <!-- Paiement Wave -->
+                                <div class="bg-gradient-to-r from-wave to-orange-400 p-6 rounded-2xl text-white mb-6">
+                                    <h3 class="font-bold text-lg mb-2">💰 Votre compte Wave</h3>
+                                    <p class="text-sm opacity-90 mb-4">Numéro : 76 748 48 64 (Penda Konate)</p>
+                                    <div class="grid grid-cols-2 gap-4 text-sm">
+                                        <div>
+                                            <div class="font-bold">Paiements automatiques</div>
+                                            <div class="text-xs opacity-90">90% de chaque vente</div>
+                                        </div>
+                                        <div>
+                                            <div class="font-bold">Commission SASAP</div>
+                                            <div class="text-xs opacity-90">10% (plateforme)</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Autres sections -->
+                        <div id="mes-articles" class="profile-section hidden">
+                            <div class="bg-white p-6 rounded-2xl shadow-md">
+                                <h2 class="text-2xl font-bold mb-6">Mes articles</h2>
+                                <div class="text-center py-8">
+                                    <div class="text-4xl mb-4">📦</div>
+                                    <p class="text-gray-600 mb-4">Aucun article publié pour le moment</p>
+                                    <button onclick="showPage('sell')" class="bg-primary text-white px-6 py-3 rounded-lg hover:bg-red-700">
+                                        Publier mon premier article
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="commandes" class="profile-section hidden">
+                            <div class="bg-white p-6 rounded-2xl shadow-md">
+                                <h2 class="text-2xl font-bold mb-6">Historique des commandes</h2>
+                                <div class="text-center py-8">
+                                    <div class="text-4xl mb-4">🛍️</div>
+                                    <p class="text-gray-600">Aucune commande pour le moment</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="portefeuille" class="profile-section hidden">
+                            <div class="bg-white p-6 rounded-2xl shadow-md">
+                                <h2 class="text-2xl font-bold mb-6">Portefeuille Wave</h2>
+                                
+                                <div class="bg-gradient-to-r from-wave to-orange-400 p-6 rounded-2xl text-white mb-6">
+                                    <div class="flex justify-between items-center">
+                                        <div>
+                                            <p class="text-sm opacity-90">Compte Wave</p>
+                                            <p class="text-2xl font-bold">76 748 48 64</p>
+                                            <p class="text-sm">Penda Konate</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-sm opacity-90">Gains en attente</p>
+                                            <p class="text-2xl font-bold" id="pending-earnings">0 FCFA</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4">
+                                    <h3 class="font-bold">Historique des paiements</h3>
+                                    <div class="text-center py-8 text-gray-500">
+                                        <div class="text-4xl mb-4">💳</div>
+                                        <p>Aucune transaction pour le moment</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12 px-4 mt-16">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="w-8 h-8 bg-gradient-to-r from-primary to-accent rounded-full flex items-center justify-center">
+                            <span class="text-white font-bold">P</span>
+                        </div>
+                        <span class="text-xl font-bold">SASAP</span>
+                    </div>
+                    <p class="text-gray-400">SOLOU AKK SA POCHE avec Penda Konate</p>
+                    <p class="text-gray-400 text-sm mt-2">Mode circulaire et solidaire au Sénégal</p>
+                </div>
+                
+                <div>
+                    <h3 class="font-semibold mb-4">Contact</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li>📧 contact@sasap-senegal.com</li>
+                        <li>📱 Penda: 76 748 48 64</li>
+                        <li>🍊 Emily: 77 116 45 85</li>
+                        <li>📍 Sicap Liberté 4, Dakar</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="font-semibold mb-4">Association DGY</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li>📍 Dieuppeul Derklé</li>
+                        <li>📞 77 970 60 98</li>
+                        <li>🤝 Solidarité locale</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="font-semibold mb-4">Paiement</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li>📱 Wave: 76 748 48 64</li>
+                        <li>🍊 Orange: 77 116 45 85</li>
+                        <li>✅ Paiement sécurisé</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 SASAP - Penda & Emily. Tous droits réservés. Fait avec ❤️ au Sénégal</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Variables globales
+        let cart = [];
+        let orders = [];
+        let dailyStats = {
+            sales: 0,
+            commission: 0,
+            totalOrders: 0
+        };
+        let isAuthenticated = false;
+        let registeredUsers = {
+            buyers: [],
+            sellers: []
+        };
+
+        // Configuration paiement - Penda et Emily
+        const PAYMENT_CONFIG = {
+            wave: {
+                number: "76 748 48 64",
+                name: "Penda"
+            },
+            orange: {
+                number: "77 116 45 85", 
+                name: "Emily"
+            },
+            commission: 0.10, // 10%
+            email: "contact@sasap-senegal.com" // Email officiel SASAP
+        };
+
+        // Codes d'accès sécurisés
+        const ACCESS_CODES = {
+            admin: "SASAP2024",
+            profile: "PENDA2024"
+        };
+
+        // Navigation entre les pages avec sécurité
+        function showPage(pageId) {
+            // Vérifier l'accès au profil
+            if (pageId === 'profile') {
+                const code = prompt('🔐 Code d\'accès profil requis:');
+                if (code !== ACCESS_CODES.profile) {
+                    showToast('Code incorrect ! Accès refusé au profil.', 'error');
+                    return;
+                }
+                showToast('Accès profil autorisé ✅');
+            }
+            
+            const pages = document.querySelectorAll('.page-content');
+            pages.forEach(page => page.classList.add('hidden'));
+            
+            const targetPage = document.getElementById(pageId + '-page');
+            if (targetPage) {
+                targetPage.classList.remove('hidden');
+            }
+            
+            const navLinks = document.querySelectorAll('.page-link');
+            navLinks.forEach(link => link.classList.remove('active', 'text-primary'));
+            
+            const activeLink = document.querySelector(`[onclick="showPage('${pageId}')"]`);
+            if (activeLink && activeLink.classList.contains('page-link')) {
+                activeLink.classList.add('active', 'text-primary');
+            }
+        }
+
+        // Navigation dans le profil
+        function showProfileSection(sectionId) {
+            const sections = document.querySelectorAll('.profile-section');
+            sections.forEach(section => section.classList.add('hidden'));
+            
+            const targetSection = document.getElementById(sectionId);
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+            }
+            
+            const menuButtons = document.querySelectorAll('.profile-menu-btn');
+            menuButtons.forEach(btn => btn.classList.remove('active', 'bg-soft', 'text-primary'));
+            
+            const activeButton = document.querySelector(`[onclick="showProfileSection('${sectionId}')"]`);
+            if (activeButton) {
+                activeButton.classList.add('active', 'bg-soft', 'text-primary');
+            }
+        }
+
+        // Système de notifications
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden');
+            
+            if (type === 'error') {
+                toast.querySelector('div').classList.remove('bg-green-500');
+                toast.querySelector('div').classList.add('bg-red-500');
+            } else {
+                toast.querySelector('div').classList.remove('bg-red-500');
+                toast.querySelector('div').classList.add('bg-green-500');
+            }
+            
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Gestion du panier
+        function toggleCart() {
+            const cartWindow = document.getElementById('cart-window');
+            cartWindow.classList.toggle('hidden');
+        }
+
+        function addToCartFromButton(button) {
+            const id = button.dataset.id;
+            const title = button.dataset.title;
+            const price = parseInt(button.dataset.price);
+            const emoji = button.dataset.emoji;
+            
+            addToCart({ id, title, price, emoji });
+        }
+
+        function addToCart(product) {
+            const existingItem = cart.find(item => item.id === product.id);
+            
+            if (existingItem) {
+                existingItem.quantity += 1;
+                showToast(`Quantité mise à jour pour ${product.title} !`);
+            } else {
+                cart.push({ ...product, quantity: 1 });
+                showToast(`${product.title} ajouté au panier ! 🛒`);
+            }
+            
+            updateCartDisplay();
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.id !== productId);
+            updateCartDisplay();
+            showToast('Article retiré du panier');
+        }
+
+        function updateCartQuantity(productId, change) {
+            const item = cart.find(item => item.id === productId);
+            if (item) {
+                item.quantity += change;
+                if (item.quantity <= 0) {
+                    removeFromCart(productId);
+                } else {
+                    updateCartDisplay();
+                }
+            }
+        }
+
+        function clearCart() {
+            if (cart.length > 0 && confirm('Vider complètement le panier ?')) {
+                cart = [];
+                updateCartDisplay();
+                showToast('Panier vidé');
+            }
+        }
+
+        function updateCartDisplay() {
+            const cartItems = document.getElementById('cart-items');
+            const cartCount = document.getElementById('cart-count');
+            const cartBadge = document.getElementById('cart-badge');
+            const cartTotal = document.getElementById('cart-total');
+            const cartFooter = document.getElementById('cart-footer');
+            
+            if (cart.length === 0) {
+                cartItems.innerHTML = `
+                    <div class="p-4 text-center text-gray-500">
+                        Votre panier est vide<br>
+                        <span class="text-sm">Ajoutez des articles pour commencer !</span>
+                    </div>
+                `;
+                cartBadge.classList.add('hidden');
+                cartFooter.classList.add('hidden');
+            } else {
+                const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+                const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                
+                cartCount.textContent = `${totalItems} article(s)`;
+                cartBadge.textContent = totalItems;
+                cartBadge.classList.remove('hidden');
+                cartTotal.textContent = `${totalPrice.toLocaleString()} FCFA`;
+                cartFooter.classList.remove('hidden');
+                
+                cartItems.innerHTML = cart.map(item => `
+                    <div class="flex items-center p-3 border-b">
+                        <div class="w-12 h-12 bg-gradient-to-r from-green-100 to-green-200 rounded-lg flex items-center justify-center mr-3">
+                            <span class="text-xl">${item.emoji}</span>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-medium text-sm">${item.title}</h4>
+                            <p class="text-xs text-gray-600">${item.price.toLocaleString()} FCFA</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="updateCartQuantity('${item.id}', -1)" class="w-6 h-6 bg-gray-200 rounded-full text-xs hover:bg-gray-300">-</button>
+                            <span class="text-sm font-medium">${item.quantity}</span>
+                            <button onclick="updateCartQuantity('${item.id}', 1)" class="w-6 h-6 bg-green-500 text-white rounded-full text-xs hover:bg-green-600">+</button>
+                        </div>
+                        <button onclick="removeFromCart('${item.id}')" class="ml-2 text-red-500 hover:text-red-700 text-sm">🗑️</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Processus de commande avec choix de paiement
+        function checkout() {
+            if (cart.length === 0) return;
+            
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const itemsList = cart.map(item => `• ${item.title} x${item.quantity}`).join('\n');
+            const orderId = 'SASAP' + Date.now().toString().slice(-6);
+            
+            // Choix du mode de paiement
+            const paymentChoice = confirm('Choisir votre mode de paiement:\n\nOK = Wave (Penda)\nAnnuler = Orange Money (Emily)');
+            const paymentMethod = paymentChoice ? 'wave' : 'orange';
+            
+            // Créer la commande
+            const order = {
+                id: orderId,
+                items: [...cart],
+                total: total,
+                status: 'pending',
+                timestamp: new Date(),
+                paymentMethod: paymentMethod
+            };
+            
+            // Instructions selon le mode choisi
+            let paymentInstructions;
+            if (paymentMethod === 'wave') {
+                paymentInstructions = `
+🛒 COMMANDE SASAP ${orderId}
+
+${itemsList}
+
+💰 TOTAL: ${total.toLocaleString()} FCFA
+
+📱 PAIEMENT WAVE - PENDA:
+1. Ouvrez votre app Wave
+2. Envoyez ${total.toLocaleString()} FCFA au:
+   ${PAYMENT_CONFIG.wave.number} (${PAYMENT_CONFIG.wave.name})
+
+3. En commentaire: ${orderId}
+4. SMS confirmation: "SASAP ${orderId} PAYÉ"
+
+✅ Confirmation sous 5 minutes
+🚚 Livraison dans les 24h
+                `;
+            } else {
+                paymentInstructions = `
+🛒 COMMANDE SASAP ${orderId}
+
+${itemsList}
+
+💰 TOTAL: ${total.toLocaleString()} FCFA
+
+🍊 PAIEMENT ORANGE MONEY - EMILY:
+1. Composez #144#
+2. Envoyez ${total.toLocaleString()} FCFA au:
+   ${PAYMENT_CONFIG.orange.number} (${PAYMENT_CONFIG.orange.name})
+
+3. SMS au même numéro: "SASAP ${orderId} PAYÉ"
+
+✅ Emily confirmera sous 5 minutes  
+🚚 Livraison dans les 24h
+                `;
+            }
+            
+            if (confirm('Procéder au paiement Wave ?\n\nVous allez recevoir les instructions de paiement.')) {
+                // Ajouter à la liste des commandes
+                orders.push(order);
+                updateAdminPanel();
+                
+                // Vider le panier
+                cart = [];
+                updateCartDisplay();
+                
+                // Afficher les instructions
+                alert(paymentInstructions);
+                
+                showToast('Instructions de paiement envoyées ! 📱');
+                
+                // Simuler l'ajout à la liste d'attente admin
+                setTimeout(() => {
+                    addPendingOrder(order);
+                    // Notification email automatique
+                    sendEmailNotification('new_order', order);
+                }, 1000);
+            }
+        }
+
+        // Panneau d'administration sécurisé
+        function toggleAdminPanel() {
+            if (!isAuthenticated) {
+                const code = prompt('🔐 Code d\'accès admin requis:');
+                if (code !== ACCESS_CODES.admin) {
+                    showToast('Code incorrect ! Accès refusé.', 'error');
+                    return;
+                }
+                isAuthenticated = true;
+                showToast('Accès admin autorisé ✅');
+            }
+            
+            const adminPanel = document.getElementById('admin-panel');
+            adminPanel.classList.toggle('hidden');
+            updateAdminPanel();
+        }
+
+        function addPendingOrder(order) {
+            const pendingOrders = document.getElementById('pending-orders');
+            const orderDiv = document.createElement('div');
+            orderDiv.className = 'bg-yellow-50 p-3 rounded-lg border border-yellow-200';
+            orderDiv.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <div class="font-medium text-yellow-800">${order.id}</div>
+                        <div class="text-sm text-yellow-600">${order.total.toLocaleString()} FCFA</div>
+                    </div>
+                    <div class="flex gap-1">
+                        <button onclick="confirmPayment('${order.id}')" class="bg-green-500 text-white px-2 py-1 rounded text-xs">✅ Confirmé</button>
+                        <button onclick="rejectPayment('${order.id}')" class="bg-red-500 text-white px-2 py-1 rounded text-xs">❌ Refuser</button>
+                    </div>
+                </div>
+                <div class="text-xs text-gray-600">
+                    ${order.items.map(item => `${item.title} x${item.quantity}`).join(', ')}
+                </div>
+                <div class="text-xs text-gray-500 mt-1">
+                    En attente de paiement Wave...
+                </div>
+            `;
+            pendingOrders.appendChild(orderDiv);
+        }
+
+        function confirmPayment(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (order) {
+                order.status = 'confirmed';
+                
+                // Calculer les montants
+                const sellerAmount = Math.floor(order.total * 0.9);
+                const commission = order.total - sellerAmount;
+                
+                // Mettre à jour les statistiques
+                dailyStats.sales += order.total;
+                dailyStats.commission += commission;
+                dailyStats.totalOrders += 1;
+                
+                updateAdminPanel();
+                
+                // Retirer de la liste d'attente
+                const orderElement = event.target.closest('.bg-yellow-50');
+                orderElement.remove();
+                
+                showToast(`Commande ${orderId} confirmée ! Commission: ${commission} FCFA`);
+                
+                // Simuler notification au vendeur
+                setTimeout(() => {
+                    alert(`📱 SMS envoyé au vendeur:\n\n"Votre article a été vendu ! Vous recevrez ${sellerAmount} FCFA sur votre Wave. Préparez la livraison. SASAP - Penda"`);
+                }, 1000);
+            }
+        }
+
+        function rejectPayment(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            if (order) {
+                order.status = 'rejected';
+                
+                // Retirer de la liste d'attente
+                const orderElement = event.target.closest('.bg-yellow-50');
+                orderElement.remove();
+                
+                showToast(`Commande ${orderId} refusée`);
+            }
+        }
+
+        function updateAdminPanel() {
+            document.getElementById('daily-sales').textContent = `${dailyStats.sales.toLocaleString()} FCFA`;
+            document.getElementById('daily-commission').textContent = `${dailyStats.commission.toLocaleString()} FCFA`;
+            document.getElementById('total-orders').textContent = dailyStats.totalOrders;
+        }
+
+        // Actions admin
+        function exportOrders() {
+            const data = orders.map(order => ({
+                ID: order.id,
+                Total: order.total,
+                Status: order.status,
+                Date: order.timestamp.toLocaleDateString()
+            }));
+            
+            console.log('Export des commandes:', data);
+            showToast('Données exportées dans la console');
+        }
+
+        function sendBulkSMS() {
+            const message = prompt('Message à envoyer à tous les utilisateurs:');
+            if (message) {
+                showToast(`SMS groupé envoyé: "${message}"`);
+            }
+        }
+
+        function clearTestData() {
+            if (confirm('Supprimer toutes les données de test ?')) {
+                orders = [];
+                dailyStats = { sales: 0, commission: 0, totalOrders: 0 };
+                document.getElementById('pending-orders').innerHTML = '';
+                updateAdminPanel();
+                showToast('Données de test supprimées');
+            }
+        }
+
+        // Calcul commission en temps réel
+        function updateSellerAmount() {
+            const priceInput = document.getElementById('article-price');
+            const sellerAmountSpan = document.getElementById('seller-amount');
+            
+            if (priceInput && sellerAmountSpan) {
+                const price = parseFloat(priceInput.value) || 0;
+                const sellerAmount = Math.floor(price * 0.9);
+                sellerAmountSpan.textContent = sellerAmount.toLocaleString();
+            }
+        }
+
+        // Contact équipe
+        function callPenda() {
+            if (confirm('Appeler Penda au 76 748 48 64 ?')) {
+                window.location.href = 'tel:+221767484864';
+            }
+        }
+
+        function callEmily() {
+            if (confirm('Appeler Emily au 77 116 45 85 ?')) {
+                window.location.href = 'tel:+221771164585';
+            }
+        }
+
+        // Contact DGY
+        function callDGY() {
+            if (confirm('Appeler DGY au 77 970 60 98 ?')) {
+                window.location.href = 'tel:+221779706098';
+            }
+        }
+
+        // Système d'email automatique SASAP
+        function sendEmailNotification(type, data) {
+            const emailData = {
+                to: PAYMENT_CONFIG.email,
+                timestamp: new Date().toLocaleString('fr-FR'),
+                type: type
+            };
+
+            switch(type) {
+                case 'new_order':
+                    emailData.subject = `🛒 Nouvelle commande SASAP - ${data.id}`;
+                    emailData.body = `
+Nouvelle commande reçue sur SASAP !
+
+📋 DÉTAILS COMMANDE:
+• ID: ${data.id}
+• Total: ${data.total.toLocaleString()} FCFA
+• Articles: ${data.items.map(item => `${item.title} x${item.quantity}`).join(', ')}
+• Paiement: ${data.paymentMethod.toUpperCase()}
+
+⏰ Reçue le: ${emailData.timestamp}
+
+Action requise: Vérifier le paiement et confirmer la commande.
+                    `;
+                    break;
+
+                case 'new_seller':
+                    emailData.subject = `💰 Nouveau vendeur SASAP - ${data.name}`;
+                    emailData.body = `
+Nouveau vendeur inscrit sur SASAP !
+
+👤 PROFIL VENDEUR:
+• Nom: ${data.name}
+• Téléphone: ${data.phone}
+• Wave: ${data.waveNumber}
+• Localisation: ${data.location}
+• Catégories: ${data.categories.join(', ')}
+
+⏰ Inscrit le: ${emailData.timestamp}
+
+Action requise: Contacter pour vérification et activation.
+                    `;
+                    break;
+
+                case 'new_buyer':
+                    emailData.subject = `🛍️ Nouvel acheteur SASAP - ${data.name}`;
+                    emailData.body = `
+Nouvel acheteur inscrit sur SASAP !
+
+👤 PROFIL ACHETEUR:
+• Nom: ${data.name}
+• Téléphone: ${data.phone}
+• Localisation: ${data.location}
+• Paiement préféré: ${data.paymentMethod}
+
+⏰ Inscrit le: ${emailData.timestamp}
+
+Acheteur activé automatiquement.
+                    `;
+                    break;
+
+                case 'donation':
+                    emailData.subject = `❤️ Nouveau don SASAP pour DGY`;
+                    emailData.body = `
+Nouveau don solidaire enregistré !
+
+🎁 DÉTAILS DON:
+• Donateur: ${data.phone}
+• Localisation: ${data.location}
+• Types d'articles: ${data.types.join(', ')}
+• Quantité: ${data.quantity}
+
+⏰ Enregistré le: ${emailData.timestamp}
+
+Action requise: Coordonner avec DGY pour la collecte.
+                    `;
+                    break;
+            }
+
+            // Simulation d'envoi email (en production, utiliser un service email)
+            console.log('📧 EMAIL ENVOYÉ:', emailData);
+            
+            // Notification visuelle
+            setTimeout(() => {
+                showToast(`📧 Email envoyé à ${PAYMENT_CONFIG.email}`);
+            }, 500);
+        }
+
+        // Filtres boutique
+        function applyFilters() {
+            showToast('Filtres appliqués !');
+        }
+
+        // Fonctions d'inscription
+        function registerBuyer(formData) {
+            const buyer = {
+                id: 'BUYER' + Date.now().toString().slice(-6),
+                name: formData.name,
+                phone: formData.phone,
+                location: formData.location,
+                paymentMethod: formData.paymentMethod,
+                registrationDate: new Date(),
+                status: 'active'
+            };
+            
+            registeredUsers.buyers.push(buyer);
+            
+            // Notification email automatique
+            sendEmailNotification('new_buyer', buyer);
+            
+            showToast(`Inscription réussie ! Bienvenue ${buyer.name} 🎉`);
+            
+            setTimeout(() => {
+                showToast(`📧 Notification envoyée à ${PAYMENT_CONFIG.email}`);
+            }, 1500);
+            
+            return buyer;
+        }
+
+        function registerSeller(formData) {
+            const seller = {
+                id: 'SELLER' + Date.now().toString().slice(-6),
+                name: formData.name,
+                phone: formData.phone,
+                waveNumber: formData.waveNumber,
+                location: formData.location,
+                categories: formData.categories,
+                registrationDate: new Date(),
+                status: 'pending_verification',
+                earnings: 0,
+                totalSales: 0
+            };
+            
+            registeredUsers.sellers.push(seller);
+            
+            // Notification email automatique
+            sendEmailNotification('new_seller', seller);
+            
+            showToast(`Inscription vendeur envoyée ! Penda vous contactera sous 24h 📞`);
+            
+            setTimeout(() => {
+                showToast(`📧 Notification envoyée à ${PAYMENT_CONFIG.email}`);
+            }, 1500);
+            
+            return seller;
+        }
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            // Mise à jour du montant vendeur en temps réel
+            const priceInput = document.getElementById('article-price');
+            if (priceInput) {
+                priceInput.addEventListener('input', updateSellerAmount);
+            }
+            
+            // Gestion du formulaire de vente
+            const sellForm = document.getElementById('sell-form');
+            if (sellForm) {
+                sellForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    showToast('Article publié avec succès ! 🎉');
+                    setTimeout(() => {
+                        showPage('profile');
+                        showProfileSection('mes-articles');
+                    }, 1500);
+                });
+            }
+            
+            // Gestion du formulaire de don
+            const donateForm = document.getElementById('donate-form');
+            if (donateForm) {
+                donateForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const quantity = document.getElementById('donation-quantity').value;
+                    const phone = document.getElementById('donor-phone').value;
+                    
+                    if (!quantity || !phone) {
+                        showToast('Veuillez remplir tous les champs obligatoires', 'error');
+                        return;
+                    }
+                    
+                    // Notification email automatique
+                    const donationData = {
+                        phone: phone,
+                        location: document.getElementById('donor-location').value,
+                        types: Array.from(document.querySelectorAll('input[name="donation-type"]:checked')).map(cb => cb.value),
+                        quantity: quantity
+                    };
+                    
+                    sendEmailNotification('donation', donationData);
+                    
+                    showToast(`Don enregistré ! Penda et DGY vous contacteront bientôt 🎁`);
+                    
+                    setTimeout(() => {
+                        showToast(`📧 Notification envoyée à ${PAYMENT_CONFIG.email} et DGY`);
+                    }, 2000);
+                });
+            }
+            
+            // Gestion du formulaire d'inscription acheteur
+            const buyerForm = document.getElementById('buyer-form');
+            if (buyerForm) {
+                buyerForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const formData = {
+                        name: document.getElementById('buyer-name').value,
+                        phone: document.getElementById('buyer-phone').value,
+                        location: document.getElementById('buyer-location').value,
+                        paymentMethod: document.getElementById('buyer-payment').value
+                    };
+                    
+                    if (!formData.name || !formData.phone || !formData.location) {
+                        showToast('Veuillez remplir tous les champs obligatoires', 'error');
+                        return;
+                    }
+                    
+                    registerBuyer(formData);
+                    buyerForm.reset();
+                    
+                    setTimeout(() => {
+                        showPage('shop');
+                    }, 3000);
+                });
+            }
+            
+            // Gestion du formulaire d'inscription vendeur
+            const sellerFormReg = document.getElementById('seller-form');
+            if (sellerFormReg) {
+                sellerFormReg.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const categories = Array.from(document.querySelectorAll('input[name="seller-categories"]:checked'))
+                        .map(cb => cb.value);
+                    
+                    const formData = {
+                        name: document.getElementById('seller-name').value,
+                        phone: document.getElementById('seller-phone').value,
+                        waveNumber: document.getElementById('seller-wave').value,
+                        location: document.getElementById('seller-location').value,
+                        categories: categories
+                    };
+                    
+                    if (!formData.name || !formData.phone || !formData.waveNumber || !formData.location) {
+                        showToast('Veuillez remplir tous les champs obligatoires', 'error');
+                        return;
+                    }
+                    
+                    if (categories.length === 0) {
+                        showToast('Veuillez sélectionner au moins une catégorie d\'articles', 'error');
+                        return;
+                    }
+                    
+                    registerSeller(formData);
+                    sellerFormReg.reset();
+                    
+                    setTimeout(() => {
+                        showPage('sell');
+                    }, 3000);
+                });
+            }
+            
+            // Fermeture des dropdowns
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('#admin-panel') && !e.target.closest('[onclick="toggleAdminPanel()"]')) {
+                    document.getElementById('admin-panel').classList.add('hidden');
+                }
+                
+                if (!e.target.closest('#cart-window') && !e.target.closest('[onclick="toggleCart()"]')) {
+                    document.getElementById('cart-window').classList.add('hidden');
+                }
+            });
+        });
+    </script>
+
+    <style>
+        .page-link.active {
+            color: #DC2626 !important;
+            font-weight: 600;
+        }
+        
+        .profile-menu-btn.active {
+            background-color: #FEF2F2 !important;
+            color: #DC2626 !important;
+            font-weight: 600;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .product-card {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        #cart-badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'970a708b74e0c7a0',t:'MTc1NTQ0NzAwNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
